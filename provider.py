@@ -67,10 +67,10 @@ class OllamaWebSearchProvider(WebSearchProvider):
     def _local_fallback(self, target: str) -> Optional[Dict[str, Any]]:
         """Direct local fetch when Ollama's web_fetch refuses a host.
 
-        Ollama's fetcher 404s with {"error": "not found"} for whole host
-        categories it won't fetch (observed 2026-12-06: every *.b-cdn.net
-        URL and cdn.jsdelivr.net, while the same URLs return 200 to plain
-        curl and to Ollama's fetcher for apex domains). The target here is
+        Ollama's fetcher 404s with {"error": "not found"} for some host
+        categories it will not fetch (observed 2026-12-06: several CDN and
+        asset-delivery domains), while those URLs return 200 to a plain
+        HTTP client and apex-hosted pages fetch fine. The target here is
         the same one the tool wrapper already SSRF-checked, so re-fetching
         it locally carries no new reach.
         """
@@ -163,9 +163,10 @@ class OllamaWebSearchProvider(WebSearchProvider):
                 })
                 logger.info("Ollama fetch: %s ok (%d chars)", target, len(content))
             except httpx.HTTPStatusError as exc:
-                # Ollama's fetcher refuses whole host categories (404
-                # {"error":"not found"} for *.b-cdn.net, cdn.jsdelivr.net,
-                # while the same URLs fetch fine directly). Retry locally.
+                # Ollama's fetcher refuses some host categories (404
+                # {"error":"not found"} for certain CDN and asset-delivery
+                # domains, while the same URLs fetch fine directly).
+                # Retry with a direct local fetch before giving up.
                 local = self._local_fallback(target)
                 if local is not None:
                     logger.info("Ollama fetch %s refused; local fallback used", target)

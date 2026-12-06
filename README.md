@@ -7,10 +7,10 @@ backs the built-in `web_search` / `web_extract` tools with the
 
 ## Why the fallback
 
-Ollama's `web_fetch` returns `404 {"error": "not found"}` for whole host
-categories it will not fetch (observed 2026-12-06: every `*.b-cdn.net` URL and
-`cdn.jsdelivr.net`), while those URLs return 200 to a plain HTTP client and
-apex-hosted pages fetch fine. This plugin keeps Ollama as the primary fetch
+Ollama's `web_fetch` returns `404 {"error": "not found"}` for some host
+categories it will not fetch (observed 2026-12-06: several CDN and
+asset-delivery domains), while those URLs return 200 to a plain HTTP client
+and apex-hosted pages fetch fine. This plugin keeps Ollama as the primary fetch
 path and, when it refuses a URL, retries once with a direct local fetch from
 the Hermes host and returns the page title and text instead of an error.
 Search is unaffected (endpoint healthy).
