@@ -34,3 +34,14 @@ commit SHA; `hermes plugins pack export` from an installed profile produces a
 
 Public repo, so GitHub Actions runs are free and do not draw from the
 Free plan's 2,000 private-repo minutes/month.
+
+## Tests
+
+```bash
+python -m unittest discover -s tests -v
+```
+
+Stdlib unittest only (no test dependencies). The suite is hermetic: httpx,
+the Hermes provider API, and the SSRF-guard module are stubbed at the seams
+in `tests/test_provider.py`, so it behaves identically on a dev box and in
+CI. CI runs the suite on every push and PR (`.github/workflows/test.yml`).
