@@ -70,18 +70,27 @@ class OllamaWebSearchProvider(WebSearchProvider):
         Ollama's fetcher 404s with {"error": "not found"} for some host
         categories it will not fetch (observed 2026-12-06: several CDN and
         asset-delivery domains), while those URLs return 200 to a plain
-        HTTP client and apex-hosted pages fetch fine. The target here is
-        the same one the tool wrapper already SSRF-checked, so re-fetching
-        it locally carries no new reach.
+        HTTP client and apex-hosted pages fetch fine.
+
+        The fetch runs through Hermes' SSRF-guarded httpx client when the
+        host's tools.url_safety machinery is importable: every DNS answer
+        is re-validated at TCP-connect time and the connection dials the
+        validated IP (private/loopback/link-local/CGNAT/reserved classes
+        and the cloud-metadata endpoints stay unreachable; redirects
+        re-validate per hop; Unix sockets refused). If the guard cannot
+        be imported, the fallback refuses to run rather than fetching
+        unguarded.
         """
         try:
-            resp = httpx.get(
-                target,
-                follow_redirects=True,
-                timeout=_TIMEOUT_FETCH,
-                headers={"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) hermes-web-fallback/1.0"},
-            )
-        except httpx.HTTPError:
+            from tools.url_safety import create_ssrf_safe_client
+        except ImportError:
+            logger.info("SSRF guard unavailable; local fallback refused for %s", target)
+            return None
+        try:
+            with create_ssrf_safe_client(timeout=_TIMEOUT_FETCH) as client:
+                resp = client.get(target, follow_redirects=True)
+        except Exception as exc:
+            logger.info("Local fallback blocked or failed for %s: %s", target, exc)
             return None
         if resp.status_code != 200:
             return None
