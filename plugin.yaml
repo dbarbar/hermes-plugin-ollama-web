@@ -1,0 +1,9 @@
+name: web-ollama
+version: 1.0.0
+description: "Ollama Cloud web search + web fetch — backs the built-in web_search/web_extract tools with your Ollama subscription (https://ollama.com/api). Requires OLLAMA_API_KEY. Falls back to direct local fetching when Ollama's web_fetch refuses a host (e.g. CDN-category domains)."
+author: David Barbarisi
+kind: backend
+provides_web_providers:
+  - ollama
+requires_env:
+  - OLLAMA_API_KEY
